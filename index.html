@@ -142,14 +142,14 @@
       0% { transform: translate3d(0, 0, 0); }
       100% { transform: translate3d(-100%, 0, 0); }
     }
-    .memory-card {
-      width: auto; height: clamp(235px, 60vw, 310px); flex-shrink: 0;
-      background: rgba(35,9,48,.94); padding: 9px 9px 22px; border-radius: 18px;
-      border: 1.5px solid rgba(255,117,181,.65);
-      box-shadow: 0 8px 24px rgba(255,0,127,.3);
-      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-      transform: rotate(var(--tilt, -2deg));
-    }
+     .memory-card {
+   width: auto; min-width: clamp(180px, 46vw, 240px); height: clamp(235px, 60vw, 310px); flex-shrink: 0;
+   background: rgba(35,9,48,.94); padding: 9px 9px 22px; border-radius: 18px;
+   border: 1.5px solid rgba(255,117,181,.65);
+   box-shadow: 0 8px 24px rgba(255,0,127,.3);
+   display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+   transform: rotate(var(--tilt, -2deg));
+ }
     .memory-card video, .memory-card img {
       height: 100%; width: auto; max-width: 82vw;
       object-fit: contain; border-radius: 12px; display: block;
@@ -422,12 +422,13 @@
     const asciiFrame = document.getElementById('asciiFrame');
     const finalOutro = document.getElementById('finalOutro');
 
-       function buildMemoriesStrip() {
+     function buildMemoriesStrip() {
       memoriesTrack.innerHTML = '';
       const tilts = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
       for (let i = 1; i <= 30; i++) {
         const card = document.createElement('div');
         card.className = 'memory-card';
+        card.style.display = 'none';
         card.style.setProperty('--tilt', tilts[(i - 1) % tilts.length]);
 
         const variants = [
@@ -436,30 +437,31 @@
         ];
         const vidVariants = [`video${i}.mp4`, `video${i}.MP4`, `video${i}.mov`, `video${i}.MOV`];
 
-        let vIdx = 0;
-        const vid = document.createElement('video');
-        vid.src = vidVariants[0];
-        vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
-        vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', '');
-
-        vid.onerror = function () {
-          vIdx++;
-          if (vIdx < vidVariants.length) {
-            this.src = vidVariants[vIdx];
+        let pIdx = 0;
+        const img = document.createElement('img');
+        img.src = variants[0];
+        img.onload = function () { card.style.display = 'inline-flex'; };
+        img.onerror = function () {
+          pIdx++;
+          if (pIdx < variants.length) {
+            this.src = variants[pIdx];
           } else {
-            vid.remove();
-            let pIdx = 0;
-            const img = document.createElement('img');
-            img.src = variants[0];
-            img.onerror = function () {
-              pIdx++;
-              if (pIdx < variants.length) this.src = variants[pIdx];
+            img.remove();
+            let vIdx = 0;
+            const vid = document.createElement('video');
+            vid.src = vidVariants[0];
+            vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
+            vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', '');
+            vid.onloadeddata = function () { card.style.display = 'inline-flex'; vid.play().catch(() => {}); };
+            vid.onerror = function () {
+              vIdx++;
+              if (vIdx < vidVariants.length) this.src = vidVariants[vIdx];
               else card.remove();
             };
-            card.appendChild(img);
+            card.appendChild(vid);
           }
         };
-        card.appendChild(vid);
+        card.appendChild(img);
         memoriesTrack.appendChild(card);
       }
     }
