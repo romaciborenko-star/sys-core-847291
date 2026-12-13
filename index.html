@@ -188,7 +188,7 @@
   <div class="bg-grid"></div><div class="orb orb-1"></div><div class="orb orb-2"></div>
   <canvas id="fx"></canvas>
   <button class="sound-toggle" id="soundBtn">🔊 Мелодия</button>
-  <audio id="bgSong" src="infinity.mp3" preload="auto" loop></audio>
+  <audio id="bgSong" src="./infinity.mp3.mp3" preload="auto" loop></audio>
 
   <div class="envelope-stage" id="screen1">
     <div class="envelope-card" id="envelope">
@@ -423,49 +423,25 @@
     const asciiFrame = document.getElementById('asciiFrame');
     const finalOutro = document.getElementById('finalOutro');
 
-     function buildMemoriesStrip() {
+       function buildMemoriesStrip() {
       memoriesTrack.innerHTML = '';
       const tilts = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
-      for (let i = 1; i <= 30; i++) {
+      for (let i = 1; i <= 24; i++) {
         const card = document.createElement('div');
         card.className = 'memory-card';
-        card.style.display = 'none';
         card.style.setProperty('--tilt', tilts[(i - 1) % tilts.length]);
 
-        const variants = [
-          `photo${i}.jpg`, `photo${i}.JPG`, `Photo${i}.jpg`, `Photo${i}.JPG`,
-          `photo${i}.jpeg`, `photo${i}.JPEG`, `photo${i}.png`, `photo${i}.PNG`
-        ];
-        const vidVariants = [`video${i}.mp4`, `video${i}.MP4`, `video${i}.mov`, `video${i}.MOV`];
-
-        let pIdx = 0;
         const img = document.createElement('img');
-        img.src = variants[0];
-        img.onload = function () { card.style.display = 'inline-flex'; };
-        img.onerror = function () {
-          pIdx++;
-          if (pIdx < variants.length) {
-            this.src = variants[pIdx];
-          } else {
-            img.remove();
-            let vIdx = 0;
-            const vid = document.createElement('video');
-            vid.src = vidVariants[0];
-            vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
-            vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', '');
-            vid.onloadeddata = function () { card.style.display = 'inline-flex'; vid.play().catch(() => {}); };
-            vid.onerror = function () {
-              vIdx++;
-              if (vIdx < vidVariants.length) this.src = vidVariants[vIdx];
-              else card.remove();
-            };
-            card.appendChild(vid);
-          }
-        };
+        img.src = `./photo${i}.jpg`;
+        img.alt = `Воспоминание ${i}`;
+        img.loading = 'eager';
+        img.decoding = 'async';
+
         card.appendChild(img);
         memoriesTrack.appendChild(card);
       }
     }
+
     function renderAscii(now) {
       const el = (now - startT) / 1000, cx = COLS / 2, gy = ROWS - 9, mainY = 40;
       bctx.fillStyle = '#000'; bctx.fillRect(0, 0, COLS, ROWS);
