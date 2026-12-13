@@ -416,14 +416,14 @@
       c.strokeStyle = '#1b4332'; c.lineWidth = 0.9; c.stroke(); c.restore();
     }
 
-    const peonyNote = document.getElementById('peonyNote');
+       const peonyNote = document.getElementById('peonyNote');
     const unlockBtn = document.getElementById('unlockBtn');
     const memoriesStrip = document.getElementById('memoriesStrip');
     const memoriesTrack = document.getElementById('memoriesTrack');
     const asciiFrame = document.getElementById('asciiFrame');
     const finalOutro = document.getElementById('finalOutro');
 
-       function buildMemoriesStrip() {
+    function buildMemoriesStrip() {
       memoriesTrack.innerHTML = '';
       const tilts = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
       for (let i = 1; i <= 24; i++) {
@@ -434,8 +434,6 @@
         const img = document.createElement('img');
         img.src = `./photo${i}.jpg`;
         img.alt = `Воспоминание ${i}`;
-        img.loading = 'eager';
-        img.decoding = 'async';
 
         card.appendChild(img);
         memoriesTrack.appendChild(card);
@@ -498,7 +496,6 @@
           bctx.fillRect(cx - 2, gy - 14, 4, 13 * bf); bctx.restore();
         }
       }
-
       const rect = asciiCanvas.getBoundingClientRect();
       if (asciiCanvas.width !== Math.floor(rect.width) || asciiCanvas.height !== Math.floor(rect.height)) { asciiCanvas.width = Math.floor(rect.width); asciiCanvas.height = Math.floor(rect.height); }
       actx.fillStyle = '#07010d'; actx.fillRect(0, 0, asciiCanvas.width, asciiCanvas.height);
@@ -516,6 +513,7 @@
       }
       asciiId = requestAnimationFrame(renderAscii);
     }
+
     function startFadeIn() {
       if (fadeTimer) clearInterval(fadeTimer);
       bgSong.volume = 0;
@@ -532,11 +530,9 @@
       if (muted || !bgSong) return;
       bgSong.volume = 0;
       bgSong.play().then(startFadeIn).catch(() => {
-        bgSong.src = 'infinity.mp3.mp3';
+        bgSong.src = './infinity.mp3.mp3';
         bgSong.volume = 0;
-        bgSong.play().then(startFadeIn).catch(() => {
-          statusEl.textContent = '⚠️ Положи файл infinity.mp3 в папку Brthdy!';
-        });
+        bgSong.play().then(startFadeIn).catch(() => {});
       });
     }
 
@@ -549,7 +545,6 @@
       asciiFrame.classList.add('dimmed');
       buildMemoriesStrip();
       memoriesStrip.style.display = 'block';
-      memoriesTrack.querySelectorAll('video').forEach(v => v.play().catch(() => {}));
       bgSong.currentTime = 0;
       fadeInInfinityTrack();
 
