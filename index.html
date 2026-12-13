@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>С Днём Рождения, Улечка! ✨</title>
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: 'Montserrat', sans-serif; color: #fff; overflow-x: hidden; padding: 20px 14px;
+      background: radial-gradient(circle at 50% 20%, #2b0938 0%, #14041d 55%, #07010c 100%);
+    }
+    .bg-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: linear-gradient(rgba(255,42,133,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(181,23,158,.14) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+    }
+    .orb { position: fixed; border-radius: 50%; filter: blur(85px); pointer-events: none; z-index: 1; animation: orbFloat 10s ease-in-out infinite alternate; }
+    .orb-1 { width: 380px; height: 380px; background: rgba(255,0,127,.45); top: -80px; left: -60px; }
+    .orb-2 { width: 420px; height: 420px; background: rgba(157,78,221,.45); bottom: -100px; right: -60px; animation-delay: 2.5s; }
+    @keyframes orbFloat { from { transform: translate(0,0) scale(1); } to { transform: translate(25px,-30px) scale(1.12); } }
+    canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+    .sound-toggle {
+      position: fixed; top: 16px; right: 16px; z-index: 120; cursor: pointer;
+      background: rgba(35,9,48,.88); color: #ffd6e8; border: 1px solid rgba(255,77,166,.6);
+      padding: 9px 16px; border-radius: 999px; font: 600 13px 'Montserrat', sans-serif;
+      backdrop-filter: blur(12px); box-shadow: 0 0 18px rgba(255,0,127,.3);
+    }
+    .envelope-stage { position: relative; z-index: 10; transition: opacity .6s ease, transform .6s ease; }
+    .envelope-stage.hide { opacity: 0; transform: scale(.88) translateY(35px); pointer-events: none; }
+    .envelope-card {
+      width: min(92vw, 460px); height: 300px; position: relative; cursor: pointer; perspective: 1200px;
+      background: linear-gradient(155deg, rgba(46,12,62,.92), rgba(22,5,32,.97));
+      backdrop-filter: blur(18px); border-radius: 24px; border: 1.5px solid rgba(255,77,166,.65);
+      box-shadow: 0 0 35px rgba(255,0,127,.35), 0 0 80px rgba(157,78,221,.25);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 28px 18px;
+      transition: transform .25s ease; user-select: none; text-align: center;
+    }
+    .envelope-card:hover { transform: translateY(-6px) scale(1.02); }
+    .envelope-flap {
+      position: absolute; top: -1px; left: -1px; width: calc(100% + 2px); height: 164px;
+      background: linear-gradient(180deg, rgba(255,42,133,.58), rgba(157,78,221,.38));
+      clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 24px 24px 0 0;
+      transform-origin: top center; transition: transform .75s ease; z-index: 4; pointer-events: none;
+    }
+    .envelope-card.open .envelope-flap { transform: rotateX(180deg); }
+    .wax-seal {
+      position: absolute; top: 118px; left: 50%; transform: translateX(-50%);
+      width: 68px; height: 68px; border-radius: 50%; font-size: 30px; z-index: 5; pointer-events: none;
+      background: radial-gradient(circle at 30% 30%, #ff4da6, #9d4edd); border: 2px solid #ff99cc;
+      box-shadow: 0 0 25px #ff007f, 0 0 50px rgba(157,78,221,.7);
+      display: flex; align-items: center; justify-content: center; animation: pulse 2s infinite; transition: .3s;
+    }
+    .envelope-card.open .wax-seal { opacity: 0; transform: translateX(-50%) scale(.3); }
+    @keyframes pulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } }
+    .envelope-title { font: 700 clamp(23px, 6.5vw, 31px) 'Cormorant Garamond', serif; text-align: center; text-shadow: 0 0 14px rgba(255,77,166,.9); margin-bottom: 10px; z-index: 4; pointer-events: none; width: 100%; }
+    .envelope-hint { font: 600 13px 'Montserrat', sans-serif; color: #ffd6e8; background: rgba(255,0,127,.22); padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(255,117,181,.55); z-index: 4; pointer-events: none; }
+
+    .card-stage {
+      display: none; position: relative; z-index: 20; width: min(94vw, 660px);
+      background: linear-gradient(160deg, rgba(35,9,48,.92), rgba(16,4,24,.97));
+      backdrop-filter: blur(22px); border-radius: 28px; border: 1.5px solid rgba(255,77,166,.55);
+      box-shadow: 0 0 50px rgba(255,0,127,.28), 0 0 100px rgba(157,78,221,.25);
+      padding: 28px 20px; text-align: center; opacity: 0; transform: translateY(28px) scale(.95);
+      transition: opacity .8s ease, transform .8s ease;
+    }
+    .card-stage.visible { opacity: 1; transform: translateY(0) scale(1); }
+    .wish-title {
+      font: 700 clamp(28px, 6vw, 44px)/1.15 'Cormorant Garamond', serif; margin-bottom: 16px;
+      background: linear-gradient(90deg, #ff75b5, #e0aaff, #ff4da6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .wish-text {
+      font-size: 15px; line-height: 1.7; color: #f8e8ff; margin-bottom: 20px; text-align: left;
+      background: rgba(255,255,255,.04); padding: 16px; border-radius: 20px; border: 1px solid rgba(255,117,181,.3);
+    }
+    .wish-text p + p { margin-top: 12px; }
+    .mood-box { padding-top: 12px; border-top: 1px solid rgba(255,117,181,.25); }
+    .mood-question { font-size: 17px; font-weight: 700; color: #ffd6e8; margin-bottom: 14px; text-shadow: 0 0 12px rgba(255,77,166,.6); }
+    .mood-buttons { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .btn-good {
+      background: linear-gradient(135deg, #ff007f, #9d4edd); color: #fff; border: 1px solid rgba(255,179,217,.7);
+      padding: 13px 26px; border-radius: 999px; font: 700 15px 'Montserrat', sans-serif; cursor: pointer;
+      box-shadow: 0 0 24px rgba(255,0,127,.55); transition: transform .2s ease;
+    }
+    .btn-good:hover { transform: scale(1.06); }
+    .btn-bad {
+      background: rgba(65,35,85,.9); color: #e0aaff; border: 1px solid rgba(199,125,255,.5);
+      padding: 13px 24px; border-radius: 999px; font: 600 15px 'Montserrat', sans-serif; cursor: pointer;
+      transition: left .18s ease, top .18s ease; z-index: 95;
+    }
+
+    .ascii-modal {
+      display: none; position: fixed; inset: 0; z-index: 80;
+      background: radial-gradient(circle at 50% 45%, #160521 0%, #06010a 100%);
+      flex-direction: column; align-items: center; justify-content: center; padding: 14px; opacity: 0; transition: opacity .6s ease;
+      overflow-y: auto;
+    }
+    .ascii-modal.visible { opacity: 1; }
+    .ascii-status { font: 700 clamp(12.5px, 3.2vw, 16px) 'JetBrains Mono', monospace; color: #ff99cc; text-shadow: 0 0 12px rgba(255,0,127,.8); margin-bottom: 8px; text-align: center; z-index: 85; }
+    .ascii-frame {
+      width: min(86vw, 390px); aspect-ratio: 1/1; background: rgba(8,2,14,.95);
+      border: 1.5px solid rgba(255,77,166,.55); border-radius: 22px; box-shadow: 0 0 40px rgba(255,0,127,.3); overflow: hidden;
+      transition: transform .6s ease, opacity .6s ease; z-index: 82; flex-shrink: 0;
+    }
+    .ascii-frame.dimmed { transform: scale(0.84) translateY(-14px); opacity: 0.42; }
+    canvas#asciiCanvas { width: 100%; height: 100%; display: block; }
+
+    .peony-note {
+      display: none; max-width: min(92vw, 540px); margin-top: 12px; padding: 12px 16px;
+      background: rgba(35, 9, 48, 0.85); border: 1px solid rgba(255, 117, 181, 0.45);
+      border-radius: 18px; color: #ffe5f1; font-size: clamp(13px, 3.4vw, 14.5px); line-height: 1.55;
+      text-align: center; z-index: 90; box-shadow: 0 0 25px rgba(255, 0, 127, 0.25);
+      animation: fadeUp .7s ease forwards;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .unlock-btn {
+      display: none; margin-top: 12px; z-index: 90; cursor: pointer;
+      background: linear-gradient(135deg, #ff007f 0%, #7209b7 100%);
+      color: #fff; border: 1.5px solid #ff99cc;
+      padding: 13px 26px; border-radius: 999px; font: 700 14.5px 'Montserrat', sans-serif;
+      box-shadow: 0 0 28px rgba(255,0,127,.75), 0 0 55px rgba(157,78,221,.5);
+      animation: unlockPulse 1.8s infinite;
+    }
+    @keyframes unlockPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+    .memories-strip {
+      display: none; position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+      z-index: 88; overflow: hidden; padding: 18px 0; pointer-events: none;
+      background: linear-gradient(180deg, transparent, rgba(16,4,24,.78) 15%, rgba(16,4,24,.78) 85%, transparent);
+    }
+    .memories-track {
+      display: flex; width: max-content; gap: 24px; padding-left: 100vw; will-change: transform;
+      animation: scrollMemories 150s linear forwards;
+    }
+    @keyframes scrollMemories {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+    .memory-card {
+      width: auto; height: clamp(235px, 60vw, 310px); flex-shrink: 0;
+      background: rgba(35,9,48,.94); padding: 9px 9px 22px; border-radius: 18px;
+      border: 1.5px solid rgba(255,117,181,.65);
+      box-shadow: 0 8px 24px rgba(255,0,127,.3);
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      transform: rotate(var(--tilt, -2deg));
+    }
+    .memory-card video, .memory-card img {
+      height: 100%; width: auto; max-width: 82vw;
+      object-fit: contain; border-radius: 12px; display: block;
+    }
+
+    .final-outro {
+      display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(92vw, 560px); z-index: 95; padding: 26px 22px;
+      background: linear-gradient(160deg, rgba(46, 12, 62, 0.94), rgba(18, 4, 28, 0.97));
+      backdrop-filter: blur(18px); border-radius: 26px;
+      border: 1.5px solid rgba(255, 117, 181, 0.7);
+      box-shadow: 0 0 45px rgba(255, 0, 127, 0.45), 0 0 90px rgba(157, 78, 221, 0.35);
+      color: #fff; font-size: clamp(15px, 3.8vw, 18px); line-height: 1.65; font-weight: 600;
+      text-align: center; text-shadow: 0 0 14px rgba(255, 77, 166, 0.5);
+      animation: outroAppear 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .final-outro span {
+      display: block; margin-top: 14px; font-size: clamp(20px, 5vw, 26px); font-weight: 700;
+      background: linear-gradient(90deg, #ff75b5, #ffd166, #e0aaff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    @keyframes outroAppear {
+      from { opacity: 0; transform: translate(-50%, -44%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .ascii-controls { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 90; }
+    .btn-mini {
+      background: rgba(46,12,62,.9); color: #ffd6e8; border: 1px solid rgba(255,117,181,.55);
+      padding: 10px 18px; border-radius: 999px; font: 600 13px 'Montserrat', sans-serif; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div><div class="orb orb-1"></div><div class="orb orb-2"></div>
+  <canvas id="fx"></canvas>
+  <button class="sound-toggle" id="soundBtn">🔊 Мелодия</button>
+  <audio id="bgSong" src="infinity.mp3" preload="auto" loop></audio>
+
+  <div class="envelope-stage" id="screen1">
+    <div class="envelope-card" id="envelope">
+      <div class="envelope-flap"></div><div class="wax-seal">🌼</div>
+      <div class="envelope-title">С Днём Рождения!</div>
+      <div class="envelope-hint">Нажми на письмо, чтобы открыть ✨</div>
+    </div>
+  </div>
+
+  <div class="card-stage" id="screen2">
+    <h1 class="wish-title">С Днём Рождения, Улечка! ✨</h1>
+    <div class="wish-text">
+      <p>Улечка-красотка, кармическая сестричка моя, самая пиздатая девушка, с которой я общался! Ты очень крутая, красивая, умная и просто бомба. Повелительница стиля и вообще головокружительная девушка! ✨</p>
+      <p>Поздравляю тебя с днём рождения! Счастья тебе, денег побольше, чтобы на ВБ тебе попадались только самые пиздатые акции и крутые идеи. 💖</p>
+      <p>Честно, очень рад, что судьба нас так свела — что у меня получилось просто чудом проскочить на робототехнику на последнем месте и так получилось заобщаться с тобой, что сейчас ты моя самая лучшая подружка. С днём рождения и всего только самого лучшего тебе! 🥂🌸</p>
+    </div>
+    <div class="mood-box">
+      <div class="mood-question">Какое у тебя настроение? 💫</div>
+      <div class="mood-buttons">
+        <button class="btn-good" id="goodBtn">Хорошее ✨</button>
+        <button class="btn-bad" id="badBtn">Плохое 🌧️</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ascii-modal" id="asciiModal">
+    <div class="ascii-status" id="asciiStatus">🌱 Посадили семечко...</div>
+    <div class="ascii-frame" id="asciiFrame"><canvas id="asciiCanvas"></canvas></div>
+
+    <div class="peony-note" id="peonyNote">
+      Уля, извини, в этом году на твоё день рождение получилось подарить тебе только такие пионы, зато они никогда не завянуть и ты в любой момент сможешь любоваться ими. А теперь нажми на кнопочку ниже и просто любуйся.
+    </div>
+
+    <button class="unlock-btn" id="unlockBtn">🔓 Разблокировать Воспоминание</button>
+
+    <div class="memories-strip" id="memoriesStrip">
+      <div class="memories-track" id="memoriesTrack"></div>
+    </div>
+
+    <div class="final-outro" id="finalOutro">
+      Ульяша ещё раз с днём рождения, я надеюсь ты проведёшь его очень круто и эмоционально ещё раз прости, что цветы только такие, но я надеюсь тебе понравится и ты всегда сможешь смотреть на них.
+      <span>ПОЗДРАВЛЯЮ!!!!!!!</span>
+    </div>
+
+    <div class="ascii-controls">
+      <button class="btn-mini" id="replayAsciiBtn">Вырастить заново 🌱</button>
+      <button class="btn-mini" id="backToCardBtn">Вернуться к письму 💌</button>
+    </div>
+  </div>
+  <script>
+    const fx = document.getElementById('fx'), ctx = fx.getContext('2d');
+    const bgSong = document.getElementById('bgSong');
+    const palette = ['#ff007f', '#ff4da6', '#ff99cc', '#c77dff', '#e0aaff', '#ffd166', '#72efdd'];
+    let sparks = [], rockets = [], opened = false, audioCtx = null, muted = false, fwTimer = null, melodyTimer = null, fadeTimer = null, outroTimer = null, inBouquet = false, memoriesUnlocked = false;
+
+    function resize() { fx.width = window.innerWidth; fx.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    function stopAudio() {
+      if (melodyTimer) { clearTimeout(melodyTimer); melodyTimer = null; }
+      if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+      if (outroTimer) { clearTimeout(outroTimer); outroTimer = null; }
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      if (bgSong) { bgSong.pause(); bgSong.currentTime = 0; bgSong.volume = 0; }
+    }
+    function getAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playNote(f, t, d, v, type = 'triangle') {
+      if (muted) return;
+      const ac = getAudio(), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.05);
+    }
+    function playMelody() {
+      if (muted || inBouquet) return;
+      stopAudio();
+      let t = getAudio().currentTime + 0.15, totalDur = 0;
+      const song = [[261.6,.3],[261.6,.3],[293.7,.6],[261.6,.6],[349.2,.6],[329.6,1],[261.6,.3],[261.6,.3],[293.7,.6],[261.6,.6],[392,.6],[349.2,1],[261.6,.3],[261.6,.3],[523.3,.6],[440,.6],[349.2,.5],[329.6,.5],[293.7,.9],[466.2,.3],[466.2,.3],[440,.6],[349.2,.6],[392,.6],[349.2,1.2]];
+      for (const [f, d] of song) { playNote(f, t, d * 1.1, 0.13); t += d * 0.85; totalDur += d * 0.85; }
+      melodyTimer = setTimeout(() => { if (!muted && !inBouquet && opened) playMelody(); }, (totalDur + 0.7) * 1000);
+    }
+    function playWaterSound(dur = 2.1) {
+      if (muted) return;
+      const ac = getAudio(), len = Math.floor(ac.sampleRate * dur), bufN = ac.createBuffer(1, len, ac.sampleRate), ch = bufN.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * 0.35;
+      const src = ac.createBufferSource(); src.buffer = bufN;
+      const flt = ac.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(1100, ac.currentTime); flt.Q.value = 2.4;
+      const g = ac.createGain(), t = ac.currentTime;
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.25); g.gain.setValueAtTime(0.1, t + dur - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + dur);
+      for (let i = 0; i < 9; i++) playNote(650 + Math.random() * 550, t + 0.15 + i * (dur / 10), 0.09, 0.035, 'sine');
+    }
+    function playGrowSound() {
+      if (muted) return;
+      const t = getAudio().currentTime;
+      [329.6, 392.0, 493.9, 587.3, 659.3, 784.0].forEach((f, i) => playNote(f, t + i * 0.24, 0.65, 0.09, 'sine'));
+    }
+    function playBloomFinale() {
+      if (muted) return;
+      const t = getAudio().currentTime;
+      [523.3, 659.3, 784.0, 987.8, 1046.5, 1318.5, 1568.0].forEach((f, i) => playNote(f, t + i * 0.14, 1.1, 0.11, 'sine'));
+    }
+    function firework(cx, cy, n = 50) {
+      const c1 = palette[Math.floor(Math.random() * palette.length)], c2 = palette[Math.floor(Math.random() * palette.length)];
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.2, v = 1.8 + Math.random() * 5;
+        sparks.push({ x: cx, y: cy, r: 2.5 + Math.random() * 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.055, life: 1, dec: 0.013, c: i % 2 ? c1 : c2 });
+      }
+    }
+    function launchRocket() {
+      rockets.push({ x: fx.width * (0.1 + Math.random() * 0.8), y: fx.height + 10, vx: (Math.random() - 0.5) * 1.5, vy: -(8.5 + Math.random() * 3.5), targetY: fx.height * (0.1 + Math.random() * 0.35), c: palette[Math.floor(Math.random() * palette.length)] });
+    }
+    function loop() {
+      ctx.clearRect(0, 0, fx.width, fx.height);
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy *= 0.985;
+        ctx.save(); ctx.shadowBlur = 14; ctx.shadowColor = r.c; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(r.x, r.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        sparks.push({ x: r.x, y: r.y, r: 2, vx: (Math.random() - 0.5) * 0.8, vy: 1, g: 0.02, life: 0.7, dec: 0.04, c: r.c });
+        if (r.y <= r.targetY || r.vy >= -1.5) { firework(r.x, r.y, 54); rockets.splice(i, 1); }
+      }
+      for (const s of sparks) {
+        s.x += s.vx; s.y += s.vy; s.vy += s.g; s.life -= s.dec;
+        if (s.life <= 0) continue;
+        ctx.save(); ctx.globalAlpha = Math.max(0, s.life); ctx.shadowBlur = 12; ctx.shadowColor = s.c; ctx.fillStyle = s.c;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      sparks = sparks.filter(s => s.life > 0 && s.y < fx.height + 40);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('soundBtn').textContent = muted ? '🔇 Без звука' : '🔊 Мелодия';
+      if (muted) stopAudio();
+      else if (memoriesUnlocked) fadeInInfinityTrack();
+      else if (!inBouquet) playMelody();
+    });
+
+    document.getElementById('envelope').addEventListener('click', () => {
+      if (opened) return; opened = true;
+      document.getElementById('envelope').classList.add('open');
+      playMelody();
+      for (let i = 0; i < 90; i++) sparks.push({ x: Math.random() * fx.width, y: -20 - Math.random() * 200, r: 4 + Math.random() * 4, vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 2.5, g: 0, life: 1, dec: 0.0035, c: palette[i % palette.length] });
+      setTimeout(() => {
+        const s1 = document.getElementById('screen1'), s2 = document.getElementById('screen2');
+        s1.classList.add('hide');
+        setTimeout(() => { s1.style.display = 'none'; s2.style.display = 'block'; requestAnimationFrame(() => s2.classList.add('visible')); }, 420);
+      }, 650);
+      setTimeout(() => { if (!fwTimer) { launchRocket(); fwTimer = setInterval(() => { if (!document.hidden) launchRocket(); }, 1400); } }, 4200);
+    });
+
+    const badBtn = document.getElementById('badBtn'), phrases = ['Не-а 😜', 'Не поймаешь!', 'Только хорошее! ✨', 'Попробуй ещё 😂', 'Мимо! 🌸'];
+    let moves = 0;
+    function dodge(e) {
+      if (e) e.preventDefault(); moves++;
+      if (badBtn.parentElement !== document.body) document.body.appendChild(badBtn);
+      badBtn.style.position = 'fixed';
+      const pad = 20, maxX = Math.max(pad, window.innerWidth - (badBtn.offsetWidth || 140) - pad), maxY = Math.max(pad, window.innerHeight - (badBtn.offsetHeight || 46) - pad);
+      badBtn.style.left = Math.round(pad + Math.random() * (maxX - pad)) + 'px';
+      badBtn.style.top = Math.round(pad + Math.random() * (maxY - pad)) + 'px';
+      badBtn.textContent = phrases[moves % phrases.length];
+    }
+    badBtn.addEventListener('mouseenter', dodge); badBtn.addEventListener('touchstart', dodge, { passive: false }); badBtn.addEventListener('click', dodge);
+
+    const asciiModal = document.getElementById('asciiModal'), asciiCanvas = document.getElementById('asciiCanvas'), actx = asciiCanvas.getContext('2d'), statusEl = document.getElementById('asciiStatus');
+    const chars = ' .,:;-=+*#%@', COLS = 92, ROWS = 98, buf = document.createElement('canvas'), bctx = buf.getContext('2d', { willReadFrequently: true });
+    buf.width = COLS; buf.height = ROWS;
+    let asciiId = null, startT = 0, soundStage = 0;
+
+    function drawSeed(c, x, y, s) {
+      c.save(); c.translate(x, y); c.scale(s, s);
+      c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(4.8, -2.5, 5.2, 4.5, 0, 6.2); c.bezierCurveTo(-5.2, 4.5, -4.8, -2.5, 0, -6.5);
+      c.fillStyle = '#f4a261'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#7f4f24'; c.stroke();
+      c.beginPath(); c.moveTo(-1.2, -3.2); c.quadraticCurveTo(-2.2, 0.5, -0.8, 3.5); c.strokeStyle = '#ffe8d6'; c.lineWidth = 1.1; c.stroke();
+      c.restore();
+    }
+    function drawWater(c, elStage, durStage, tx, ty) {
+      const enter = Math.min(1, elStage / 0.55), exit = elStage > durStage - 0.55 ? Math.max(0, (durStage - elStage) / 0.55) : 1;
+      const pres = enter * exit, ease = 1 - Math.pow(1 - pres, 3);
+      const canX = (tx - 21) - (1 - ease) * 26, canY = -12 + ease * (Math.max(13, ty - 28) + 12), tilt = ease * 0.48;
+      c.save(); c.translate(canX, canY); c.rotate(tilt);
+      c.strokeStyle = '#e0aaff'; c.lineWidth = 1.6; c.beginPath(); c.arc(-7, -1, 5.5, Math.PI * 0.5, Math.PI * 1.55); c.stroke();
+      c.fillStyle = '#9d4edd'; c.strokeStyle = '#f3d5ff'; c.lineWidth = 1.2; c.beginPath(); c.rect(-7, -6, 14, 12); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(7, 3); c.lineTo(17, -5); c.lineTo(18, -2.5); c.lineTo(7, 5.5); c.fillStyle = '#c77dff'; c.fill();
+      c.beginPath(); c.ellipse(18, -3.8, 1.8, 3.2, -0.5, 0, Math.PI * 2); c.fillStyle = '#ff99cc'; c.fill(); c.restore();
+      if (pres > 0.65) {
+        const sx = canX + Math.cos(tilt) * 17 + Math.sin(tilt) * 3, sy = canY + Math.sin(tilt) * 17 - Math.cos(tilt) * 3;
+        c.save(); c.globalAlpha = (pres - 0.65) / 0.35;
+        for (let i = 0; i < 34; i++) {
+          const t = (elStage * 1.85 + i * 0.085) % 1, wx = sx + (tx - sx) * t + Math.sin(i * 6.1) * 4.2 * t, wy = sy + (ty - sy) * (t * t * 0.72 + t * 0.28);
+          c.fillStyle = i % 3 === 0 ? '#90e0ef' : '#4cc9f0'; c.beginPath(); c.arc(wx, wy, 1.15, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      }
+    }
+    function drawBloom(c, x, y, rad, cDark, cMid, cLight, cCore, open) {
+      if (open <= 0.02) return;
+      const r = rad * open;
+      for (let i = 0; i < 7; i++) {
+        const a = (Math.PI * 2 * i) / 7 + 0.3;
+        c.save(); c.translate(x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.47); c.rotate(a);
+        c.beginPath(); c.ellipse(0, 0, r * 0.52, r * 0.42, 0, 0, Math.PI * 2); c.fillStyle = cDark; c.fill(); c.lineWidth = 0.9; c.strokeStyle = cMid; c.stroke(); c.restore();
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = (Math.PI * 2 * i) / 9 + 0.85;
+        c.save(); c.translate(x + Math.cos(a) * r * 0.34, y + Math.sin(a) * r * 0.3); c.rotate(a + 0.4);
+        c.beginPath(); c.ellipse(0, 0, r * 0.44, r * 0.33, 0, 0, Math.PI * 2); c.fillStyle = i % 2 ? cMid : cLight; c.fill(); c.lineWidth = 0.8; c.strokeStyle = cDark; c.stroke(); c.restore();
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + 1.4;
+        c.save(); c.translate(x + Math.cos(a) * r * 0.18, y + Math.sin(a) * r * 0.15); c.rotate(a);
+        c.beginPath(); c.ellipse(0, 0, r * 0.32, r * 0.24, 0, 0, Math.PI * 2); c.fillStyle = cLight; c.fill(); c.lineWidth = 0.7; c.strokeStyle = cCore; c.stroke(); c.restore();
+      }
+      c.fillStyle = cCore; c.beginPath(); c.arc(x, y - r * 0.04, r * 0.22, 0, Math.PI * 2); c.fill();
+    }
+    function drawLeaf(c, x, y, rx, ry, a, col) {
+      c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col;
+      c.beginPath(); c.moveTo(-rx, 0); c.quadraticCurveTo(0, -ry * 1.35, rx, 0); c.quadraticCurveTo(0, ry * 1.35, -rx, 0); c.fill();
+      c.strokeStyle = '#1b4332'; c.lineWidth = 0.9; c.stroke(); c.restore();
+    }
+
+    const peonyNote = document.getElementById('peonyNote');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const memoriesStrip = document.getElementById('memoriesStrip');
+    const memoriesTrack = document.getElementById('memoriesTrack');
+    const asciiFrame = document.getElementById('asciiFrame');
+    const finalOutro = document.getElementById('finalOutro');
+
+        function buildMemoriesStrip() {
+      memoriesTrack.innerHTML = '';
+      const tilts = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
+      for (let i = 1; i <= 30; i++) {
+        const card = document.createElement('div');
+        card.className = 'memory-card';
+        card.style.setProperty('--tilt', tilts[(i - 1) % tilts.length]);
+
+        const variants = [
+          `photo${i}.jpg`, `photo${i}.JPG`, `Photo${i}.jpg`, `Photo${i}.JPG`,
+          `photo${i}.jpeg`, `photo${i}.JPEG`, `photo${i}.png`, `photo${i}.PNG`
+        ];
+        const vidVariants = [`video${i}.mp4`, `video${i}.MP4`, `video${i}.mov`, `video${i}.MOV`];
+
+        let vIdx = 0;
+        const vid = document.createElement('video');
+        vid.src = vidVariants[0];
+        vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
+        vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('autoplay', '');
+
+        vid.onerror = function () {
+          vIdx++;
+          if (vIdx < vidVariants.length) {
+            this.src = vidVariants[vIdx];
+          } else {
+            vid.remove();
+            let pIdx = 0;
+            const img = document.createElement('img');
+            img.src = variants[0];
+            img.onerror = function () {
+              pIdx++;
+              if (pIdx < variants.length) this.src = variants[pIdx];
+              else card.remove();
+            };
+            card.appendChild(img);
+          }
+        };
+        card.appendChild(vid);
+        memoriesTrack.appendChild(card);
+      }
+    }
+    function renderAscii(now) {
+      const el = (now - startT) / 1000, cx = COLS / 2, gy = ROWS - 9, mainY = 40;
+      bctx.fillStyle = '#000'; bctx.fillRect(0, 0, COLS, ROWS);
+      bctx.fillStyle = '#3c096c'; bctx.beginPath(); bctx.ellipse(cx, gy + 2, 26, 4.5, 0, 0, Math.PI * 2); bctx.fill();
+
+      if (el < 3.2) {
+        statusEl.textContent = '🌱 Посадили семечко и поливаем...';
+        if (el > 0.65 && soundStage < 1) { soundStage = 1; playWaterSound(2.1); }
+        drawSeed(bctx, cx, gy - 2, el > 2.6 ? Math.max(0.2, 1 - (el - 2.6) / 0.6) : 1);
+        if (el > 0.25) drawWater(bctx, el - 0.25, 2.95, cx, gy - 3);
+      } else if (el < 6.2) {
+        statusEl.textContent = '🌸 Из семечка вырос первый нежный пион!';
+        if (soundStage < 2) { soundStage = 2; playGrowSound(); }
+        const p = Math.min(1, (el - 3.2) / 2.4), ease = 1 - Math.pow(1 - p, 2), cy = gy - 2 - ease * (gy - 2 - mainY);
+        bctx.strokeStyle = '#52b788'; bctx.lineWidth = 2.6; bctx.beginPath(); bctx.moveTo(cx, gy); bctx.quadraticCurveTo(cx - 2, (gy + cy) / 2, cx, cy); bctx.stroke();
+        if (ease > 0.3) { const lf = Math.min(1, (ease - 0.3) / 0.5); drawLeaf(bctx, cx - 8 * lf, cy + 19, 8.5 * lf, 3.6 * lf, -0.5, '#40916c'); drawLeaf(bctx, cx + 8 * lf, cy + 15, 8.5 * lf, 3.6 * lf, 0.5, '#52b788'); }
+        if (ease > 0.4) drawBloom(bctx, cx, cy, 14.5, '#c9184a', '#ff4da6', '#ffb3c6', '#ffe5ec', Math.min(1, (ease - 0.4) / 0.6));
+      } else if (el < 9.0) {
+        statusEl.textContent = '💧 Поливаем ещё раз, чтобы расцвёл пышный букет...';
+        if (el > 6.6 && soundStage < 3) { soundStage = 3; playWaterSound(2.0); }
+        bctx.strokeStyle = '#52b788'; bctx.lineWidth = 2.6; bctx.beginPath(); bctx.moveTo(cx, gy); bctx.quadraticCurveTo(cx - 2, (gy + mainY) / 2, cx, mainY); bctx.stroke();
+        drawLeaf(bctx, cx - 8, mainY + 19, 8.5, 3.6, -0.5, '#40916c'); drawLeaf(bctx, cx + 8, mainY + 15, 8.5, 3.6, 0.5, '#52b788');
+        drawBloom(bctx, cx, mainY, 14.5, '#c9184a', '#ff4da6', '#ffb3c6', '#ffe5ec', 1); drawWater(bctx, el - 6.2, 2.8, cx, mainY - 5);
+      } else {
+        if (!memoriesUnlocked) statusEl.textContent = '💐 С Днём Рождения! Твой цифровой букет пионов ✨';
+        if (soundStage < 4) { soundStage = 4; playBloomFinale(); }
+        const g = Math.min(1, (el - 9.0) / 3.0), eg = 1 - Math.pow(1 - g, 2);
+        if (g >= 1 && !memoriesUnlocked) { peonyNote.style.display = 'block'; unlockBtn.style.display = 'inline-block'; }
+
+        bctx.save(); bctx.globalAlpha = eg * 0.72; bctx.fillStyle = '#7b2cbf';
+        bctx.beginPath(); bctx.moveTo(cx - 33 * eg, 40); bctx.lineTo(cx + 33 * eg, 40); bctx.lineTo(cx + 10 * eg, gy); bctx.lineTo(cx - 10 * eg, gy); bctx.closePath(); bctx.fill();
+        bctx.fillStyle = '#e0aaff'; bctx.beginPath(); bctx.moveTo(cx - 27 * eg, 44); bctx.lineTo(cx + 27 * eg, 44); bctx.lineTo(cx + 8 * eg, gy); bctx.lineTo(cx - 8 * eg, gy); bctx.closePath(); bctx.fill(); bctx.restore();
+
+        for (const [lx, ly, la] of [[cx-29,28,-.7],[cx+29,28,.7],[cx-33,42,-.3],[cx+33,42,.3],[cx-20,17,-1.05],[cx+20,17,1.05],[cx,13,-1.57],[cx-24,54,-.15],[cx+24,54,.15]]) drawLeaf(bctx, lx, ly, 9.5 * eg, 4.2 * eg, la, '#40916c');
+
+        const fOpen = (d) => Math.max(0, Math.min(1, (eg - d) / (1 - d + 0.01)));
+        drawBloom(bctx, cx - 15, 32, 13.2, '#7209b7', '#c77dff', '#f3d5ff', '#ffffff', fOpen(0.05));
+        drawBloom(bctx, cx + 15, 32, 13.2, '#a4133c', '#ff758f', '#ffd6e0', '#fff0f3', fOpen(0.10));
+        drawBloom(bctx, cx,      22, 13.8, '#a4133c', '#ff4d8d', '#ffb3c6', '#fff0f3', fOpen(0.16));
+        drawBloom(bctx, cx - 14, 48, 12.8, '#c9184a', '#ff4da6', '#ffb3c6', '#ffe5ec', fOpen(0.24));
+        drawBloom(bctx, cx + 14, 48, 12.8, '#7209b7', '#c77dff', '#e0aaff', '#ffffff', fOpen(0.30));
+        drawBloom(bctx, cx - 25, 39, 12.2, '#a4133c', '#ff758f', '#ffd6e0', '#fff0f3', fOpen(0.38));
+        drawBloom(bctx, cx + 25, 39, 12.2, '#c9184a', '#ff4da6', '#ffb3c6', '#ffe5ec', fOpen(0.44));
+        drawBloom(bctx, cx - 15, 22, 11.6, '#c9184a', '#ff85a2', '#ffc2d1', '#ffe5ec', fOpen(0.50));
+        drawBloom(bctx, cx + 15, 22, 11.6, '#7209b7', '#c77dff', '#f3d5ff', '#ffffff', fOpen(0.56));
+        drawBloom(bctx, cx,      54, 12.0, '#7209b7', '#b5179e', '#e0aaff', '#ffffff', fOpen(0.62));
+        drawBloom(bctx, cx - 22, 28, 10.5, '#7209b7', '#c77dff', '#f3d5ff', '#ffffff', fOpen(0.68));
+        drawBloom(bctx, cx + 22, 28, 10.5, '#a4133c', '#ff758f', '#ffd6e0', '#fff0f3', fOpen(0.72));
+        drawBloom(bctx, cx, mainY, 14.5, '#c9184a', '#ff4da6', '#ffb3c6', '#ffe5ec', 1);
+
+        if (eg > 0.35) {
+          const bf = (eg - 0.35) / 0.65; bctx.save(); bctx.globalAlpha = bf; bctx.fillStyle = '#ff007f';
+          bctx.beginPath(); bctx.ellipse(cx - 6, gy - 13, 6.5 * bf, 3.8 * bf, -0.35, 0, Math.PI * 2); bctx.ellipse(cx + 6, gy - 13, 6.5 * bf, 3.8 * bf, 0.35, 0, Math.PI * 2); bctx.fill();
+          bctx.fillRect(cx - 2, gy - 14, 4, 13 * bf); bctx.restore();
+        }
+      }
+
+      const rect = asciiCanvas.getBoundingClientRect();
+      if (asciiCanvas.width !== Math.floor(rect.width) || asciiCanvas.height !== Math.floor(rect.height)) { asciiCanvas.width = Math.floor(rect.width); asciiCanvas.height = Math.floor(rect.height); }
+      actx.fillStyle = '#07010d'; actx.fillRect(0, 0, asciiCanvas.width, asciiCanvas.height);
+      const data = bctx.getImageData(0, 0, COLS, ROWS).data, cw = asciiCanvas.width / COLS, ch = asciiCanvas.height / ROWS;
+      actx.font = `700 ${Math.max(7, Math.floor(ch * 0.98))}px "JetBrains Mono", monospace`; actx.textAlign = 'center'; actx.textBaseline = 'middle';
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const i = (y * COLS + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2], lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          if (lum < 0.06) { if ((x + y + Math.floor(el * 8)) % 23 === 0) { actx.fillStyle = 'rgba(157,78,221,.2)'; actx.fillText('.', x * cw + cw / 2, y * ch + ch / 2); } continue; }
+          const nl = Math.max(0.12, Math.min(0.99, lum + Math.sin(el * 4.5 + x * 0.35 + y * 0.25) * 0.1));
+          actx.fillStyle = `rgb(${Math.min(255, r + 35)},${Math.min(255, g + 25)},${Math.min(255, b + 40)})`;
+          actx.fillText(chars[Math.floor(nl * (chars.length - 1))], x * cw + cw / 2, y * ch + ch / 2);
+        }
+      }
+      asciiId = requestAnimationFrame(renderAscii);
+    }
+    function startFadeIn() {
+      if (fadeTimer) clearInterval(fadeTimer);
+      bgSong.volume = 0;
+      let vol = 0;
+      fadeTimer = setInterval(() => {
+        if (muted || !memoriesUnlocked) { clearInterval(fadeTimer); fadeTimer = null; return; }
+        vol = Math.min(0.85, vol + 0.025);
+        bgSong.volume = vol;
+        if (vol >= 0.85) { clearInterval(fadeTimer); fadeTimer = null; }
+      }, 100);
+    }
+
+    function fadeInInfinityTrack() {
+      if (muted || !bgSong) return;
+      bgSong.volume = 0;
+      bgSong.play().then(startFadeIn).catch(() => {
+        bgSong.src = 'infinity.mp3.mp3';
+        bgSong.volume = 0;
+        bgSong.play().then(startFadeIn).catch(() => {
+          statusEl.textContent = '⚠️ Положи файл infinity.mp3 в папку Brthdy!';
+        });
+      });
+    }
+
+    unlockBtn.addEventListener('click', () => {
+      memoriesUnlocked = true;
+      peonyNote.style.display = 'none';
+      unlockBtn.style.display = 'none';
+      finalOutro.style.display = 'none';
+      statusEl.textContent = '✨ Наши воспоминания — с Днём Рождения, Улечка! 💖';
+      asciiFrame.classList.add('dimmed');
+      buildMemoriesStrip();
+      memoriesStrip.style.display = 'block';
+      memoriesTrack.querySelectorAll('video').forEach(v => v.play().catch(() => {}));
+      bgSong.currentTime = 0;
+      fadeInInfinityTrack();
+
+      if (outroTimer) clearTimeout(outroTimer);
+      outroTimer = setTimeout(() => {
+        if (!memoriesUnlocked) return;
+        memoriesStrip.style.display = 'none';
+        finalOutro.style.display = 'block';
+        firework(fx.width * 0.25, fx.height * 0.3, 55);
+        setTimeout(() => firework(fx.width * 0.75, fx.height * 0.28, 55), 350);
+        setTimeout(() => firework(fx.width * 0.5, fx.height * 0.2, 65), 700);
+      }, 150000);
+    });
+
+    function openAscii() {
+      inBouquet = true; memoriesUnlocked = false;
+      stopAudio(); soundStage = 0;
+      peonyNote.style.display = 'none';
+      unlockBtn.style.display = 'none';
+      memoriesStrip.style.display = 'none';
+      finalOutro.style.display = 'none';
+      asciiFrame.classList.remove('dimmed');
+      badBtn.style.display = 'none'; asciiModal.style.display = 'flex';
+      requestAnimationFrame(() => asciiModal.classList.add('visible'));
+      if (asciiId) cancelAnimationFrame(asciiId); startT = performance.now(); asciiId = requestAnimationFrame(renderAscii);
+    }
+    document.getElementById('goodBtn').addEventListener('click', openAscii);
+    document.getElementById('replayAsciiBtn').addEventListener('click', openAscii);
+    document.getElementById('backToCardBtn').addEventListener('click', () => {
+      inBouquet = false; memoriesUnlocked = false;
+      stopAudio();
+      finalOutro.style.display = 'none';
+      asciiModal.classList.remove('visible');
+      setTimeout(() => { asciiModal.style.display = 'none'; if (asciiId) cancelAnimationFrame(asciiId); if (!muted) playMelody(); }, 450);
+    });
+  </script>
+</body>
+</html>
