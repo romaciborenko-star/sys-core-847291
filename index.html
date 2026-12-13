@@ -422,6 +422,13 @@
     const memoriesTrack = document.getElementById('memoriesTrack');
     const asciiFrame = document.getElementById('asciiFrame');
     const finalOutro = document.getElementById('finalOutro');
+    // Предзагружаем все 24 фото в фоне сразу при открытии страницы
+    const preloadedImages = [];
+    for (let i = 1; i <= 24; i++) {
+      const preloadImg = new Image();
+      preloadImg.src = `photo${i}.jpg`;
+      preloadedImages.push(preloadImg);
+    }
 
     function buildMemoriesStrip() {
       memoriesTrack.innerHTML = '';
@@ -432,13 +439,14 @@
         card.style.setProperty('--tilt', tilts[(i - 1) % tilts.length]);
 
         const img = document.createElement('img');
-        img.src = `./photo${i}.jpg`;
+        img.src = `photo${i}.jpg`;
         img.alt = `Воспоминание ${i}`;
 
         card.appendChild(img);
         memoriesTrack.appendChild(card);
       }
     }
+
 
     function renderAscii(now) {
       const el = (now - startT) / 1000, cx = COLS / 2, gy = ROWS - 9, mainY = 40;
